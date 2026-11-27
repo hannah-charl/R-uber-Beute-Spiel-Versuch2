@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wiese im Gleichgewicht – Fuchs &amp; Hase</title>
+<style>
+:root{--bg:#eef6e8;--card:#fff;--ink:#23331f;--mut:#5d6f58;--acc:#e8832a;--line:#cfdcc6;--chip:#f1f6ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16211a;--card:#223027;--ink:#e8f1e3;--mut:#a7b9a1;--line:#35483a;--chip:#2b3b30}}
+:root[data-theme="dark"]{--bg:#16211a;--card:#223027;--ink:#e8f1e3;--mut:#a7b9a1;--line:#35483a;--chip:#2b3b30}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+#app{max-width:1200px;margin:0 auto;padding:10px;display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media(max-width:820px){#app{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+h1{margin:0;font-size:24px}h2{margin:.2em 0}.mut{color:var(--mut);font-size:14px}
+canvas{width:100%;display:block;border-radius:12px}
+#scene{aspect-ratio:8/5;touch-action:none;cursor:pointer;border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{font:inherit;font-size:18px;min-height:48px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn[aria-pressed="true"]{border-color:var(--acc);background:#fdebd9;color:#4a2a0c}
+.btn:disabled{opacity:.4}.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.bar{height:12px;background:var(--chip);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#4aa24a;transition:width .3s}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:4px 10px;margin:3px 3px 0 0;font-size:14px}
+#ov{position:fixed;inset:0;background:rgba(10,20,10,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#ovc{max-width:560px;max-height:88vh;overflow:auto;text-align:center;font-size:17px}#ovc ol{text-align:left;padding-left:22px}.qa{display:block;width:100%;margin:8px 0;text-align:left;font-size:17px}#ovc .big{font-size:56px}#ovc button{margin-top:12px}
+.lg span{display:inline-block;margin-right:12px;font-size:14px}.lg b{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+</style></head><body>
+<div id="app">
+<header class="card" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<div><h1>🦊 Wiese im Gleichgewicht 🐇</h1><div class="mut">Entdecke, wie Lebewesen voneinander abhängen</div></div><div id="dc"></div></header>
+<main><canvas id="scene" width="800" height="500"></canvas>
+<div class="row"><button class="btn" id="tH" aria-pressed="true">🐇 Hasen aussetzen</button><button class="btn" id="tF" aria-pressed="false">🦊 Füchse aussetzen</button><button class="btn" id="tD">☀️ Trockener Sommer</button><button class="btn" id="rs">↻ Nochmal</button><button class="btn" id="rn">⏮ Ganz von vorn</button></div></main>
+<aside class="card"><div class="mut" id="stg"></div><h2 id="mt"></h2><p id="mis"></p><div class="bar"><i id="bar"></i></div>
+<p id="hint" class="mut" style="min-height:1.4em"></p><button class="btn pri" id="next" hidden>Weiter ➜</button>
+<canvas id="graph" width="480" height="240"></canvas>
+<div class="lg"><span><b style="background:#8a5a2b"></b>Hasen</span><span><b style="background:#e8832a"></b>Füchse</span><span><b style="background:#4aa24a"></b>Gras</span></div></aside>
+</div>
+<div id="ov" hidden><div id="ovc" class="card"></div></div>
+<script>
+const $=s=>document.querySelector(s),W=800,HH=500,rr=(a,b)=>a+Math.random()*(b-a),rnd=n=>Math.floor(Math.random()*n);
+const cx=$('#scene').getContext('2d'),gx=$('#graph').getContext('2d');
+const D=[
+{id:'prod',e:'🌱',s:'Produzenten',t:'Gras wächst nach – und wird gefressen',x:'Pflanzen bauen ihre Nahrung selbst auf: Sie sind <b>Produzenten</b>. Hasen fressen Pflanzen: Sie sind <b>Konsumenten</b>.'},
+{id:'weide',e:'🍂',s:'Umweltfaktor',t:'Zu viele Hasen, zu wenig Gras',x:'Nahrung ist begrenzt. Brauchen viele Tiere dasselbe Futter, wird es knapp. Das nennt man einen <b>begrenzenden Umweltfaktor</b>.'},
+{id:'praed',e:'🦊',s:'Prädator & Beute',t:'Fressen und gefressen werden',x:'Der Fuchs jagt den Hasen: Er ist der <b>Prädator</b> (Räuber), der Hase ist die <b>Beute</b>. So entsteht eine <b>Nahrungskette</b>: Gras ➜ Hase ➜ Fuchs.'},
+{id:'zyklus',e:'📈',s:'Gleichgewicht',t:'Die Kurven schwingen',x:'Erst gibt es viele Hasen, dann viele Füchse, dann wieder weniger Hasen … Beide Bestände schwanken zeitversetzt und pendeln sich ein. Das ist ein <b>Gleichgewicht</b>: ein <b>Regelkreis</b>, der sich selbst steuert.'},
+{id:'beute',e:'🍽️',s:'Abhängigkeit',t:'Ohne Beute keine Räuber',x:'Füchse sind auf Hasen angewiesen. Sind alle Hasen weg, verhungern auch die Füchse.'},
+{id:'ohnefuchs',e:'🐇',s:'Räuber regulieren',t:'Ohne Fuchs: Hasenplage?',x:'Fehlt der Räuber, vermehren sich die Hasen stark – bis das Gras knapp wird. Räuber halten den Bestand ihrer Beute in Schach.'},
+{id:'trocken',e:'☀️',s:'Wetter wirkt mit',t:'Trockener Sommer',x:'Auch das Wetter spielt mit: Weniger Gras bedeutet weniger Futter für Hasen – und am Ende auch für Füchse. Alles hängt zusammen.'}];
+let S,stage=0,tool='h',found=new Set(),idle=Date.now(),hacc=0,uacc=0;
+const T=[];for(let i=0;i<110;i++)T.push({x:rr(10,790),y:rr(235,490),r:Math.random()});T.sort((a,b)=>a.y-b.y);
+function fresh(){S={G:1,H:0,F:0,clk:0,drought:0,hares:[],foxes:[],fx:[],hist:[],pH:0,pF:0,tH:null,tF:null,seenF:false,bal:0,du:false,paused:true}}
+function mk(k,x,y){const p=k=='h'?S.hares:S.foxes,a=p[rnd(p.length)];return{k,x:x??(a?a.x+rr(-20,20):rr(80,720)),y:y??(a?Math.max(250,Math.min(460,a.y+rr(-10,10))):rr(250,450)),tx:0,ty:0,d:1,ph:Math.random()*6,w:0}}
+function fit(a,n,k){while(a.length<n)a.push(mk(k));while(a.length>n){let i=rnd(a.length);if(k=='h'&&S.foxes.length){let b=1e9;a.forEach((h,j)=>S.foxes.forEach(o=>{const d=(h.x-o.x)**2+(h.y-o.y)**2;if(d<b){b=d;i=j}}))}S.fx.push({s:a[i],t:0});a.splice(i,1)}}
+function model(dt){const k=dt*.8,n=Math.ceil(k/.05),h=k/n;for(let i=0;i<n;i++){const g=.3*(S.drought>0?.35:1);
+const dG=g*S.G*(1-S.G)+.01-.02*S.H*S.G,dH=S.H*(S.G-.3)-.12*S.H*S.F,dF=S.F*(.05*S.H-.3);
+S.G=Math.max(0,Math.min(1,S.G+dG*h));S.H=Math.min(20,Math.max(0,S.H+dH*h));S.F=Math.max(0,S.F+dF*h)}
+if(S.H<.3)S.H=0;if(S.F<.3)S.F=0}
+function move(dt){for(const a of S.hares.concat(S.foxes)){a.ph+=dt*(a.k=='h'?9:7);a.w-=dt;
+if(a.w<=0||Math.hypot(a.tx-a.x,a.ty-a.y)<6){a.w=1+Math.random()*3;if(a.k=='f'&&S.hares.length){const i=S.foxes.indexOf(a),b=S.hares[i%S.hares.length];a.tx=b.x+(i%2?-50:50);a.ty=b.y+(i%3-1)*18}else{a.tx=rr(60,740);a.ty=rr(250,455)}}
+const dx=a.tx-a.x,dy=a.ty-a.y,l=Math.hypot(dx,dy)||1,v=S.paused?0:(a.k=='h'?40:50);a.x+=dx/l*v*dt;a.y+=dy/l*v*dt*.8;if(Math.abs(dx)>3)a.d=dx>0?1:-1;
+for(const o of (a.k=='h'?S.hares:S.foxes)){if(o===a)continue;const ex=a.x-o.x,ey=(a.y-o.y)*1.6,e=Math.hypot(ex,ey),m=a.k=='h'?26:55;if(e<m){const s=(m-e)/m*60*dt/(e||1);a.x+=(ex||rr(-1,1))*s;a.y+=((a.y-o.y)||rr(-1,1))*s}}
+a.x=Math.max(30,Math.min(770,a.x));a.y=Math.max(250,Math.min(460,a.y))}
+S.fx.forEach(f=>f.t+=dt);S.fx=S.fx.filter(f=>f.t<.6)}
+const mixc=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join()+')';
+function ell(c,x,y,rx,ry,rot){c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,7);c.fill()}
+function hare(c,a){c.save();c.translate(a.x,a.y);c.scale(a.d*(.6+(a.y-230)/380),.6+(a.y-230)/380);const b=Math.abs(Math.sin(a.ph))*-3;
+c.fillStyle='rgba(0,0,0,.15)';ell(c,0,0,18,4);c.fillStyle='#b98f62';ell(c,0,-14+b,16,11);ell(c,14,-23+b,8,7);ell(c,11,-37+b,3.2,11,-.2);ell(c,17,-36+b,3.2,11,.15);
+c.fillStyle='#f5ecd9';ell(c,-16,-16+b,5,5);ell(c,4,-9+b,9,5);c.fillStyle='#e9a5a5';ell(c,11,-37+b,1.4,7,-.2);c.fillStyle='#222';ell(c,17,-24+b,1.8,1.8);c.fillStyle='#e07a8a';ell(c,21,-22+b,1.8,1.4);c.restore()}
+function fox(c,a){c.save();c.translate(a.x,a.y);c.scale(a.d*(.6+(a.y-230)/380),.6+(a.y-230)/380);const b=Math.abs(Math.sin(a.ph))*-2;
+c.fillStyle='rgba(0,0,0,.15)';ell(c,0,0,26,5);c.fillStyle='#e0782a';ell(c,-30,-20+b,15,7,-.4);c.fillStyle='#fff';ell(c,-42,-25+b,6,5,-.4);
+c.fillStyle='#e0782a';ell(c,0,-18+b,23,10);c.fillStyle='#3b2a1d';c.fillRect(-14,-10,4,10);c.fillRect(8,-10,4,10);
+c.fillStyle='#e0782a';ell(c,22,-27+b,9,8);c.beginPath();c.moveTo(27,-30+b);c.lineTo(40,-24+b);c.lineTo(28,-20+b);c.fill();
+c.beginPath();c.moveTo(16,-33+b);c.lineTo(18,-44+b);c.lineTo(24,-34+b);c.fill();c.fillStyle='#fff';ell(c,20,-22+b,6,3);c.fillStyle='#222';ell(c,24,-29+b,1.8,1.8);ell(c,40,-24+b,2.2,2);c.restore()}
+function draw(){const c=cx,G=S.G,dr=S.drought>0;
+const sk=c.createLinearGradient(0,0,0,260);sk.addColorStop(0,dr?'#f7e3a1':'#8fd0f0');sk.addColorStop(1,dr?'#fbf0cc':'#e4f5fb');c.fillStyle=sk;c.fillRect(0,0,W,HH);
+c.fillStyle='#ffd54a';c.beginPath();c.arc(700,70,dr?46:34,0,7);c.fill();
+c.fillStyle=mixc([150,205,140],[205,190,125],1-G);c.beginPath();c.moveTo(0,230);c.quadraticCurveTo(200,170,420,225);c.quadraticCurveTo(600,260,800,190);c.lineTo(800,260);c.lineTo(0,260);c.fill();
+c.fillStyle=mixc([127,191,85],[205,176,112],1-G);c.fillRect(0,225,W,HH);
+for(const t of T){if(t.r<G){const s=.6+.4*G+(t.y-230)/700;c.strokeStyle=mixc([63,143,58],[150,130,60],1-G);c.lineWidth=2.5*s;c.lineCap='round';
+for(let i=-1;i<2;i++){c.beginPath();c.moveTo(t.x+i*4*s,t.y);c.lineTo(t.x+i*9*s,t.y-16*s);c.stroke()}
+if(t.r<.1*G){c.fillStyle='#fff';c.beginPath();c.arc(t.x+8,t.y-8,3.2,0,7);c.fill();c.fillStyle='#ffd54a';c.beginPath();c.arc(t.x+8,t.y-8,1.3,0,7);c.fill()}}}
+S.hares.concat(S.foxes).sort((a,b)=>a.y-b.y).forEach(a=>a.k=='h'?hare(c,a):fox(c,a));
+for(const f of S.fx){c.globalAlpha=Math.max(0,1-f.t/.5);f.s.k=='h'?hare(c,f.s):fox(c,f.s);c.globalAlpha=1}
+if(stage>=1&&stage<4&&!S.H&&!S.F&&!S.pH){c.fillStyle='rgba(255,255,255,.85)';c.fillRect(200,215,400,70);c.fillStyle='#23331f';c.font='bold 26px system-ui';c.textAlign='center';c.fillText('Tippe auf die Wiese!',400,258)}}
+function graph(){const g=gx,w=480,h=240;g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);g.strokeStyle='#e3e0cf';g.lineWidth=1;g.fillStyle='#777';g.font='12px system-ui';
+for(let i=0;i<5;i++){const y=h-24-i*(h-44)/4;g.beginPath();g.moveTo(34,y);g.lineTo(w-6,y);g.stroke();g.fillText(i*4,6,y+4)}
+g.fillText('Zeit ➜',w-46,h-6);g.fillText('Anzahl',4,12);
+[['H','#8a5a2b',1],['F','#e8832a',1],['G','#4aa24a',16]].forEach(([k,col,m])=>{g.strokeStyle=col;g.lineWidth=3;g.lineJoin='round';g.beginPath();S.hist.forEach((p,i)=>{const x=34+i/180*(w-40),y=h-24-Math.min(16,p[k]*m)/16*(h-44);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()})}
+function dc(){$('#dc').innerHTML=D.map(d=>'<span class="chip">'+(found.has(d.id)?d.e+' '+d.s:'❓')+'</span>').join('')}
+function modal(h,b,cb){$('#ovc').innerHTML=h+'<br><button class="btn pri" id="ob">'+b+'</button>';$('#ov').hidden=false;S.paused=true;$('#ob').onclick=()=>{$('#ov').hidden=true;S.paused=false;cb&&cb()}}
+function disc(id){if(found.has(id)||!$('#ov').hidden)return;found.add(id);const d=D.find(x=>x.id==id);dc();modal('<div class="big">'+d.e+'</div><div class="mut">Neue Entdeckung!</div><h2>'+d.t+'</h2><p>'+d.x+'</p>','Verstanden')}
+function check(){if(S.pH&&S.clk>8)disc('prod');if(S.H>=11||(S.G<.3&&S.H>5))disc('weide');
+if(S.tF!=null&&S.clk-S.tF>8&&S.H>0&&S.F>0)disc('praed');if(stage>=2&&S.tF!=null&&S.clk-S.tF>=40&&S.F>0&&S.H>0)disc('zyklus');
+if(S.F>0&&S.H===0&&S.seenF)disc('beute');if(S.seenF&&S.F===0&&S.H>0&&S.clk-S.tF>6)disc('ohnefuchs');if(S.du)disc('trocken')}
+function ui(){const m=[,'Schritt 1 von 3','Schritt 2 von 3','Schritt 3 von 3'][stage]||'';$('#stg').textContent=m;
+let t='',p=0,ready=false,hint='';
+if(stage==1){t='Die Wiese';if(S.pH<6){$('#mis').textContent='Tippe auf die Wiese und setze genau 6 Hasen aus. Mit jedem Tippen kommt ein Hase dazu.';p=S.pH/6}else{$('#mis').textContent='Beobachte: Was passiert mit dem Gras? Und mit der Zahl der Hasen? Schau auch auf die Kurven.';p=Math.min(1,(S.clk-S.tH)/25);ready=p>=1}}
+if(stage==2){t='Der Fuchs kommt';if(S.tF==null){$('#mis').textContent='Warte, bis es mehr Hasen gibt. Tippe dann zweimal auf die Wiese, so setzt du genau 2 Füchse aus.'}else{$('#mis').textContent='Schau auf die Kurven rechts. Was fällt dir auf?';p=Math.min(1,(S.clk-S.tF)/45);ready=p>=1&&S.F>0&&S.H>0}}
+if(stage==3){t='Du bist der Wiesenwächter';$('#mis').textContent='Halte Hasen und Füchse 60 Sekunden lang im Gleichgewicht. Du darfst Tiere nachsetzen oder einen trockenen Sommer testen.';p=S.bal/60}
+if(!S.H&&!S.F&&S.pH&&stage>0)hint='Die Wiese ist leer. Tippe auf „Nochmal“.';else if(stage>=2&&S.seenF&&!S.F&&S.H)hint='Die Füchse sind verschwunden. Was passiert jetzt mit den Hasen?';else if(stage==2&&S.tF!=null&&S.F>0&&!S.H)hint='';
+$('#mt').textContent=t;$('#bar').style.width=p*100+'%';$('#hint').textContent=hint;$('#next').hidden=!ready||stage==3;
+$('#tF').disabled=stage<2;$('#tD').disabled=stage<3;$('#tH').setAttribute('aria-pressed',tool=='h');$('#tF').setAttribute('aria-pressed',tool=='f')}
+function spawn(k,x,y){(k=='h'?S.hares:S.foxes).push(mk(k,x,y))}
+$('#scene').addEventListener('pointerdown',e=>{idle=Date.now();if(S.paused||stage<1||stage>3)return;const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=Math.max(250,Math.min(460,(e.clientY-r.top)/r.height*HH));
+if(tool=='h'){if((stage==1&&S.pH>=6)||stage==2||(stage==3&&S.H>=20))return;spawn('h',x,y);S.H=Math.min(20,S.H+1);S.pH++;if(S.pH>=6&&S.tH==null)S.tH=S.clk}
+else{if(stage<2||(stage==2&&S.pF>=2)||(stage==3&&S.F>=8))return;spawn('f',x,y);S.F++;S.pF++;S.seenF=true;if(S.tF==null)S.tF=S.clk}});
+$('#tH').onclick=()=>{tool='h';ui()};$('#tF').onclick=()=>{tool='f';ui()};
+$('#tD').onclick=()=>{S.drought=25;S.du=true};
+function reset(){fresh();if(stage>=2){S.H=6;S.G=.8;S.pH=6;S.tH=0;for(let i=0;i<6;i++)spawn('h')}S.paused=false;ui()}
+$('#rs').onclick=reset;$('#rn').onclick=()=>{$('#ov').hidden=true;found.clear();dc();stage=1;tool='h';reset()};
+$('#next').onclick=()=>quiz(Q[stage],()=>{stage++;if(stage==2)tool='f';if(stage==3&&S.tF==null)S.tF=S.clk;ui()});
+function intro(){found.clear();stage=0;tool='h';fresh();dc();ui();modal('<div class="big">🦊🌿🐇</div><h2>Wiese im Gleichgewicht</h2><p>Du bestimmst, wer auf der Wiese lebt. Setze Hasen und Füchse aus und beobachte, was passiert.</p><p class="mut">Unterwegs machst du Entdeckungen – wie echte Forscher:innen.</p>','Los geht’s ➜',()=>{stage=1;reset()})}
+const Q={1:[{q:'Warum nimmt die Zahl der Hasen zuerst zu?',a:['Es gibt viel Gras als Nahrung, deshalb überleben viele Junge.','Aus anderen Wiesen wandern viele Hasen ein.','Die Sonne scheint stärker und macht Hasen fruchtbar.'],c:0,x:'Viel Futter heißt: Mehr Hasen werden satt und können Junge bekommen.'},{q:'Warum nimmt die Zahl der Hasen danach wieder ab?',a:['Die Hasen verlassen die Wiese, weil es langweilig wird.','Das Gras wird knapp, viele Hasen finden nicht genug Futter.','Die Hasen werden müde und bekommen keine Junge mehr.'],c:1,x:'Die Nahrung begrenzt die Zahl der Hasen: Viele Hasen fressen das Gras ab, und dann verhungern manche.'}],2:[{q:'Warum nimmt die Zahl der Füchse ab, wenn es nur noch wenige Hasen gibt?',a:['Die Füchse fressen Gras, und das ist knapp geworden.','Die Hasen jagen die Füchse davon.','Es gibt zu wenig Hasen als Nahrung, die Füchse verhungern.'],c:2,x:'Füchse sind auf ihre Beute angewiesen. Wird die Beute knapp, sinkt auch die Zahl der Räuber.'},{q:'Warum steigt die Zahl der Hasen wieder, wenn es nur noch wenige Füchse gibt?',a:['Weniger Füchse fressen Hasen, deshalb überleben mehr Hasen und bekommen Junge.','Die Füchse bringen den Hasen neues Gras mit.','Aus dem Wald wandern neue Hasen ein.'],c:0,x:'Wenn weniger Räuber jagen, erholt sich die Beute. Danach finden auch die Füchse wieder mehr zu fressen.'}],3:[{q:'Warum schwanken die Zahlen von Hasen und Füchsen auf und ab und pendeln sich ein?',a:['Die Computer-Wiese würfelt die Zahlen zufällig aus.','Die Tiere verabreden, wie viele Junge sie bekommen.','Beide Arten beeinflussen sich: viele Hasen, dann mehr Füchse, dann weniger Hasen, dann weniger Füchse …'],c:2,x:'Das ist ein Regelkreis: Die Arten regeln sich gegenseitig. So entsteht ein Gleichgewicht.'},{q:'Was passiert in einem trockenen Sommer mit den Füchsen?',a:['Weniger Gras, weniger Hasen, weniger Futter für die Füchse.','Nichts, denn Füchse fressen kein Gras.','Es gibt mehr Füchse, weil es wärmer ist.'],c:0,x:'Alles hängt über die Nahrungskette zusammen: Gras ➜ Hase ➜ Fuchs. Fehlt Gras, spüren es am Ende auch die Füchse.'}]};
+function quiz(qs,cb,i=0){const q=qs[i],o=q.a.map((t,j)=>[t,j==q.c]).sort(()=>Math.random()-.5);
+$('#ovc').innerHTML='<div class="big">🧠</div><div class="mut">Quiz · Frage '+(i+1)+' von '+qs.length+'</div><h2>'+q.q+'</h2>'+o.map((p,j)=>'<button class="btn qa" data-j="'+j+'">'+p[0]+'</button>').join('')+'<p id="qf" class="mut"></p>';$('#ov').hidden=false;S.paused=true;
+document.querySelectorAll('.qa').forEach(b=>b.onclick=()=>{if(o[b.dataset.j][1]){document.querySelectorAll('.qa').forEach(x=>x.disabled=true);b.style.background='#cdeccf';b.style.borderColor='#4aa24a';b.style.color='#1d3a1f';$('#qf').innerHTML='✅ Richtig! '+q.x+'<br><button class="btn pri" id="qn">'+(i+1<qs.length?'Nächste Frage ➜':'Weiter ➜')+'</button>';$('#qn').onclick=()=>{if(i+1<qs.length)quiz(qs,cb,i+1);else{$('#ov').hidden=true;S.paused=false;cb()}}}else{b.disabled=true;b.style.background='#fde2d9';b.style.color='#5a2a1a';$('#qf').textContent='Noch nicht ganz. Schau dir die Kurven noch einmal an und probiere eine andere Antwort.'}})}
+function final(){stage=5;modal('<div class="big">📈</div><h2>Das Geheimnis der Kurven</h2><canvas id="fin" width="480" height="240"></canvas><div class="lg"><span><b style="background:#8a5a2b"></b>Beute (Hase)</span><span><b style="background:#e8832a"></b>Räuber (Fuchs)</span></div><p>Deine Kurven haben sich eingependelt. Im Modell von zwei Forschern schwingen sie gleichmäßig immer weiter. Der US-Amerikaner <b>Alfred Lotka</b> und der Italiener <b>Vito Volterra</b> haben in den 1920er-Jahren unabhängig voneinander Räuber und Beute mathematisch beschrieben. Daraus entstanden drei Regeln, die <b>Lotka-Volterra-Regeln</b>:</p><ol><li><b>Periodische Schwankung:</b> Räuber und Beute schwanken regelmäßig auf und ab. Erst steigt die Beute, mit Verzögerung folgen die Räuber.</li><li><b>Konstanz der Mittelwerte:</b> Über längere Zeit bleibt der Durchschnitt beider Bestände gleich, egal wie viele Tiere am Anfang da waren.</li><li><b>Störung der Mittelwerte:</b> Werden Räuber und Beute gleich stark verringert (z. B. durch Gift), erholt sich die Beute schneller als der Räuber.</li></ol><p class="mut">In der Natur wirken noch mehr Dinge mit, etwa Gras, Wetter oder andere Tiere. Die Regeln beschreiben deshalb ein vereinfachtes Modell.</p>','Noch einmal spielen',intro);lv()}
+function lv(){const g=$('#fin').getContext('2d'),w=480,h=240,f=(x,y)=>[x-x*y,x*y-y];let x=1,y=.5,A=[];
+for(let t=0;t<20;t+=.04){A.push([x,y]);for(let i=0;i<20;i++){const d=.002,a=f(x,y),b=f(x+d/2*a[0],y+d/2*a[1]),c=f(x+d/2*b[0],y+d/2*b[1]),e=f(x+d*c[0],y+d*c[1]);x+=d/6*(a[0]+2*b[0]+2*c[0]+e[0]);y+=d/6*(a[1]+2*b[1]+2*c[1]+e[1])}}
+g.fillStyle='#fffdf5';g.fillRect(0,0,w,h);g.fillStyle='#777';g.font='12px system-ui';g.fillText('Zeit ➜',w-46,h-6);g.fillText('Anzahl',4,12);
+const X=i=>30+i/A.length*(w-40),Y=v=>h-24-v/2.1*(h-44),pk=k=>{for(let i=1;i<A.length-1;i++)if(A[i][k]>A[i-1][k]&&A[i][k]>=A[i+1][k])return i;return 0},ph=pk(0),pf=pk(1);
+g.setLineDash([4,4]);g.strokeStyle='#999';g.lineWidth=1;[ph,pf].forEach(i=>{g.beginPath();g.moveTo(X(i),14);g.lineTo(X(i),h-24);g.stroke()});g.setLineDash([]);
+g.fillStyle='#555';g.fillText('Beute-Maximum',X(ph)-34,26);g.fillText('Räuber-Maximum',X(pf)+4,42);
+[[0,'#8a5a2b'],[1,'#e8832a']].forEach(([k,col])=>{g.strokeStyle=col;g.lineWidth=3;g.beginPath();A.forEach((p,i)=>i?g.lineTo(X(i),Y(p[k])):g.moveTo(X(i),Y(p[k])));g.stroke()})}
+let last=performance.now();
+function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;
+if(!S.paused&&stage>0&&stage<4){S.clk+=dt;if(S.drought>0)S.drought-=dt;model(dt);fit(S.hares,Math.max(S.H>0?1:0,Math.round(S.H)),'h');fit(S.foxes,Math.max(S.F>0?1:0,Math.round(S.F)),'f');check();
+if(stage==3){if(S.H>=2&&S.F>=1&&S.G>.15)S.bal+=dt;else S.bal=Math.max(0,S.bal-dt*2);
+if(S.bal>=60&&$('#ov').hidden){stage=4;modal('<div class="big">🏆</div><h2>Wiesenwächter:in!</h2><p>Du hast Hasen und Füchse im Gleichgewicht gehalten und '+found.size+' von '+D.length+' Entdeckungen gemacht.</p><p class="mut">Gras, Hase und Fuchs hängen zusammen – in der Natur ist alles vernetzt.</p>','Weiter ➜',()=>quiz(Q[3],final))}}
+hacc+=dt;if(hacc>=.5){hacc=0;S.hist.push({H:S.H,F:S.F,G:S.G});if(S.hist.length>180)S.hist.shift()}}
+uacc+=dt;if(uacc>.25){uacc=0;if(stage>0&&stage<4)ui()}
+move(dt);draw();graph();requestAnimationFrame(loop)}
+['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>idle=Date.now()));
+setInterval(()=>{if(stage>0&&Date.now()-idle>120000)intro()},5000);
+fresh();dc();intro();requestAnimationFrame(loop);
+</script></body></html>
